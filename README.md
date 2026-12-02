@@ -15,7 +15,7 @@ This fork adds, on top of the original algorithm:
 
 Clone this repository and configure with CMake:
 ```
-git clone https://github.com/MarcoAttene/VolumeRemesher
+git clone https://github.com/wildmeshing/VolumeRemesher
 cd VolumeRemesher
 mkdir build
 cd build
