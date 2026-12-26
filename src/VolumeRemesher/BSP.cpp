@@ -9,6 +9,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <set>
@@ -3749,7 +3750,7 @@ static inline std::string rational_to_string(const bigrational& r)
 // The double nearest to r (ties to even). r.get_d() truncates; the result is decided by exact
 // comparisons with the midpoint of the two doubles around |r|.
 // Only the operations both exact backends share (NFG's bigrational and, with
-// USE_GNU_GMP_CLASSES, mpq_class): construction from a double, +, -, and the comparisons.
+// USE_GNU_GMP_CLASSES, mpq_class): construction from a double, +, -, *, and the comparisons.
 static double nearest_double(const bigrational& r)
 {
     const bigrational zero(0.0);
@@ -3757,9 +3758,21 @@ static double nearest_double(const bigrational& r)
     const bool negative = r < zero;
     const bigrational ar = negative ? zero - r : r;
     double a = std::fabs(r.get_d());
-    // get_d() returns an infinity for a magnitude outside the double range (NFG: a binary
-    // exponent beyond +-1022); such a coordinate cannot be rounded to a double at all.
+    // get_d() returns an infinity for a magnitude too large for a double: such a coordinate cannot
+    // be rounded to one at all.
     if (!std::isfinite(a)) ip_error("nearest_double: coordinate outside the double range\n");
+    // Below the smallest normal double the doubles are the multiples of 2^-1074: round |r| in that
+    // unit, to an integer of at most 53 bits. (NFG's bigrational of a subnormal double is not its
+    // value, so the search below does not work there.)
+    if (a < std::numeric_limits<double>::min()) {
+        const bigrational unit(std::ldexp(1.0, 537)); // 2^1074 = unit^2 is not a double
+        const bigrational m = ar * unit * unit;
+        double i = std::floor(m.get_d()); // m < 2^52, so its integer part is exact
+        const bigrational rest = m - bigrational(i), twice = rest + rest, one(1.0);
+        if (twice > one || (twice == one && std::fmod(i, 2.0) != 0.0)) i += 1.0;
+        i = std::ldexp(i, -1074);
+        return negative ? -i : i;
+    }
     while (a > 0 && bigrational(a) > ar) a = std::nextafter(a, 0.0);
     double b = std::nextafter(a, INFINITY);
     while (!(bigrational(b) > ar)) {
