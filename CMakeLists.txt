@@ -162,7 +162,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.local.cmake")
 else()
 	# Pinned to exact commits for reproducible, byte-identical output across platforms
 	# (moving branch heads would let different CI runners fetch different sources).
-	# NFG: upstream main 5ea6b9f. Among what it carries: MarcoAttene/NFG#4 counts _M_X64 as
+	# NFG: upstream main 554012a. Among what it carries: MarcoAttene/NFG#4 counts _M_X64 as
 	# SSE2, so on MSVC x64 every translation unit gets the same (SIMD) interval_number layout
 	# whether or not it is built with /arch:AVX2 (downstreams that link this library without
 	# that flag share NFG:: with it, and a layout mismatch swaps interval bounds across the
@@ -171,12 +171,14 @@ else()
 	# a failure status instead of 0, so ctest sees a test that trips it as failed; and #7 makes
 	# it throw a std::runtime_error instead of exiting when NFG_IP_ERROR_THROWS is defined,
 	# which the Python module needs so a bad input becomes an exception rather than the end of
-	# the interpreter; and #8 makes bigrational::get_d() keep the sign of a value too large for
-	# a double and return subnormals and zeros instead of an infinity for one too small.
+	# the interpreter; #8 makes bigrational::get_d() keep the sign of a value too large for
+	# a double and return subnormals and zeros instead of an infinity for one too small; and
+	# #9 converts subnormal doubles to bigfloat and bigrational exactly (nearest_double needs
+	# both for a coordinate below the smallest normal double).
 	# fast-envelope pins NFG too: see its cmake/recipes/ipred.cmake.
 	FetchContent_Declare(nfg
 		GIT_REPOSITORY https://github.com/MarcoAttene/NFG.git
-		GIT_TAG 5ea6b9f525769c0a2a39009ff6f399129ec14a38
+		GIT_TAG 554012a553a59f4c174ed55afaa1e31824f52359
 		SOURCE_SUBDIR do-not-configure
 	)
 
